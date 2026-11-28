@@ -1,0 +1,74 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User profile with username, avatar, nickname, and preferences",
+      "type": "object",
+      "properties": {
+        "username": {
+          "type": "string",
+          "maxLength": 50,
+          "description": "User's chosen unique username"
+        },
+        "nickname": {
+          "type": "string",
+          "maxLength": 50,
+          "description": "User's chosen nickname used by Muskan"
+        },
+        "avatar": {
+          "type": "string",
+          "maxLength": 500000,
+          "description": "Avatar URL, SVG or optimized image data URI"
+        },
+        "bio": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "User's short bio or status"
+        },
+        "loveMeter": {
+          "type": "integer",
+          "description": "Affection level from Muskan"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last time the profile was updated"
+        }
+      },
+      "required": ["updatedAt"]
+    },
+    "ChatMessage": {
+      "title": "Chat Message",
+      "description": "A message in the conversation history",
+      "type": "object",
+      "properties": {
+        "role": {
+          "type": "string",
+          "enum": ["user", "muskan"],
+          "description": "Who sent the message"
+        },
+        "content": {
+          "type": "string",
+          "maxLength": 5000,
+          "description": "Content of the message"
+        },
+        "timestamp": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the message was sent"
+        }
+      },
+      "required": ["role", "content", "timestamp"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "Individual user profiles"
+    },
+    "/users/{userId}/chatHistory/{messageId}": {
+      "schema": "ChatMessage",
+      "description": "Chat messages for a specific user"
+    }
+  }
+}

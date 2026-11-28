@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#09101f">
+<title>MBS Analytics & History Tracker</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#09101f;color:#f5f7ff;font-family:Arial,sans-serif;padding:14px}
+.container{max-width:850px;margin:auto}
+.card{background:#15213a;border:1px solid #30415f;border-radius:15px;padding:16px;margin-bottom:13px}
+h1{font-size:28px;margin:4px 0;color:#ffd36a}
+h2{font-size:18px;margin:0 0 12px}
+.sub{color:#aab8d3;font-size:13px;line-height:1.6}
+input,select,button{font-size:15px;border-radius:9px;padding:11px;border:1px solid #405273}
+input,select{width:100%;background:#0b1528;color:white;margin:6px 0 12px}
+button{background:#253957;color:white;font-weight:bold;cursor:pointer;margin:3px}
+button.active,.primary{background:#ffd36a;color:#171717;border-color:#ffd36a}
+.row{display:flex;flex-wrap:wrap;gap:6px}
+.row button{flex:1}
+.statgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.stat{background:#0b1528;padding:12px;border-radius:10px;border:1px solid #30415f}
+.stat strong{font-size:23px;display:block;margin-top:7px}
+.green{color:#27e0a1}.red{color:#ff7185}.gold{color:#ffd36a}
+.notice{background:#342a19;border:1px solid #71592c;color:#ffe4a4;padding:12px;border-radius:10px;font-size:13px;line-height:1.6;margin:12px 0}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:9px 5px;border-bottom:1px solid #30415f;white-space:nowrap}
+th{color:#aab8d3}
+.tablewrap{overflow-x:auto}
+.hidden{display:none}
+#login{max-width:430px;margin:10vh auto}
+#login button{width:100%}
+#message{font-size:13px;color:#ffd36a;line-height:1.6}
+@media(min-width:600px){.statgrid{grid-template-columns:repeat(4,1fr)}}
+</style>
+</head>
+<body>
+
+<section id="login" class="card">
+  <h1>MBS ANALYTICS</h1>
+  <p class="sub">Private Access Panel</p>
+  <label for="pass">पासवर्ड डालें</label>
+  <input id="pass" type="password" placeholder="Password (MBS1995)">
+  <button class="primary" onclick="login()">LOGIN</button>
+  <p id="loginMsg" class="sub"></p>
+</section>
+
+<main id="app" class="container hidden">
+  <header class="card">
+    <h1>MBS <span class="gold">ANALYTICS PANEL</span></h1>
+    <p class="sub">WinGo 30 Sec • WinGo 1 Min • Big/Small Statistics</p>
+    <div class="notice">
+      यह केवल ऐतिहासिक डेटा विश्लेषण डैशबोर्ड है, कोई सर्वर हैक नहीं।
+      जीत की कोई गारंटी नहीं है। गेम के सभी राउंड्स स्वतंत्र होते हैं।
+    </div>
+    <button onclick="logout()">LOGOUT</button>
+  </header>
+
+  <section class="card">
+    <h2>गेम मोड चुनें</h2>
+    <div class="row">
+      <button id="btn30" class="active" onclick="setMode('30s')">WinGo 30 Sec</button>
+      <button id="btn60" onclick="setMode('1m')">WinGo 1 Min</button>
+    </div>
+    <p id="modeLabel" class="sub">चुना गया मोड: WinGo 30 Sec</p>
+  </section>
+
+  <section class="card">
+    <h2>सर्वर स्थिति</h2>
+    <p id="serverStatus" class="red">● लाइव सर्वर कनेक्शन उपलब्ध नहीं (ऑफ़लाइन मोड)</p>
+    <p class="sub">यह केवल दर्ज परिणामों का स्थानीय सांख्यिकी रिकॉर्ड है।</p>
+  </section>
+
+  <section class="card">
+    <h2>अगले राउंड का सांख्यिकी विश्लेषण</h2>
+    <p class="sub">यह केवल दर्ज पुराने आंकड़ों का अनुपात है, भविष्य की भविष्यवाणी नहीं।</p>
+    <div class="statgrid">
+      <div class="stat">
+        <span class="sub">अधिक दर्ज विकल्प</span>
+        <strong id="prediction">डेटा चाहिए</strong>
+      </div>
+      <div class="stat">
+        <span class="sub">कुल दर्ज राउंड</span>
+        <strong id="total">12</strong>
+      </div>
+      <div class="stat">
+        <span class="sub">Big परिणाम</span>
+        <strong class="gold" id="bigCount">7</strong>
+      </div>
+      <div class="stat">
+        <span class="sub">Small परिणाम</span>
+        <strong id="smallCount">5</strong>
+      </div>
+    </div>
+    <p id="predictionInfo" class="sub"></p>
+    <button class="primary" onclick="analyze()">ANALYZE HISTORY</button>
+  </section>
+
+  <section class="card">
+    <h2>रिजल्ट हिस्ट्री तालिका</h2>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>Period</th><th>Number</th><th>Big/Small</th><th>Source</th></tr></thead>
+        <tbody id="history"></tbody>
+      </table>
+    </div>
+    <br>
+    <button onclick="downloadCSV()">DOWNLOAD CSV</button>
+    <button onclick="resetHistory()">RESET HISTORY</button>
+  </section>
+
+  <section class="card">
+    <h2>नया रिजल्ट जोड़ें</h2>
+    <label for="period">Period / राउंड नंबर</label>
+    <input id="period" placeholder="जैसे 20261027100010533">
+    <label for="number">रिजल्ट नंबर</label>
+    <select id="number">
+      <option value="0">0</option><option value="1">1</option>
+      <option value="2">2</option><option value="3">3</option>
+      <option value="4">4</option><option value="5">5</option>
+      <option value="6">6</option><option value="7">7</option>
+      <option value="8">8</option><option value="9">9</option>
+    </select>
+    <button class="primary" onclick="addResult()">ADD RESULT</button>
+    <p id="message"></p>
+  </section>
+</main>
+
+<script>
+const PASSWORD = "MBS1995";
+
+const originalHistory = [
+ ["20261027100010532",4],
+ ["20261027100010531",3],
+ ["20261027100010530",6],
+ ["20261027100010529",3],
+ ["20261027100010528",5],
+ ["20261027100010527",3],
+ ["20261027100010526",9],
+ ["20261027100010525",5],
+ ["20261027100010524",2],
+ ["20261027100010523",5],
+ ["20261027100010522",0],
+ ["20261027100010521",5]
+];
+
+let historyData = originalHistory.map(x => ({
+ period:x[0], number:x[1], source:"Screenshot"
+}));
+let currentMode = "30s";
+
+function login(){
+  if(document.getElementById("pass").value === PASSWORD){
+    document.getElementById("login").classList.add("hidden");
+    document.getElementById("app").classList.remove("hidden");
+    renderHistory();
+    analyze();
+  }else{
+    document.getElementById("loginMsg").textContent="पासवर्ड गलत है। सही पासवर्ड MBS1995 है।";
+  }
+}
+
+function logout(){
+  document.getElementById("app").classList.add("hidden");
+  document.getElementById("login").classList.remove("hidden");
+  document.getElementById("pass").value="";
+}
+
+function setMode(mode){
+  currentMode = mode;
+  document.getElementById("btn30").classList.toggle("active",mode==="30s");
+  document.getElementById("btn60").classList.toggle("active",mode==="1m");
+  document.getElementById("modeLabel").textContent =
+    "चुना गया मोड: "+(mode==="30s"?"WinGo 30 Sec":"WinGo 1 Min");
+  analyze();
+}
+
+function sizeOf(n){
+  return n >= 5 ? "Big" : "Small";
+}
+
+function renderHistory(){
+  const tbody = document.getElementById("history");
+  tbody.innerHTML = "";
+
+  historyData.forEach(r=>{
+    const tr = document.createElement("tr");
+    const values = [
+      r.period,
+      r.number,
+      sizeOf(r.number),
+      r.source
+    ];
+    values.forEach((v,i)=>{
+      const td=document.createElement("td");
+      td.textContent=v;
+      if(i===2){
+        td.className=v==="Big"?"gold":"green";
+      }
+      tr.appendChild(td);
+    });
+    tbody.appendChild(tr);
+  });
+
+  document.getElementById("total").textContent=historyData.length;
+  const big=historyData.filter(r=>r.number>=5).length;
+  const small=historyData.length-big;
+  document.getElementById("bigCount").textContent=big;
+  document.getElementById("smallCount").textContent=small;
+}
+
+function analyze(){
+  const big=historyData.filter(r=>r.number>=5).length;
+  const small=historyData.length-big;
+
+  if(historyData.length===0){
+    document.getElementById("prediction").textContent="डेटा चाहिए";
+    document.getElementById("predictionInfo").textContent="पहले रिजल्ट जोड़ें।";
+    return;
+  }
+
+  const common = big===small ? "बराबर" : big>small ? "Big अधिक दर्ज" : "Small अधिक दर्ज";
+  document.getElementById("prediction").textContent=common;
+  document.getElementById("predictionInfo").textContent =
+    "इस हिस्ट्री में Big "+big+" और Small "+small+" हैं। यह सिर्फ पिछले डेटा का अनुपात है।";
+}
+
+function addResult(){
+  const period=document.getElementById("period").value.trim();
+  const number=Number(document.getElementById("number").value);
+  const msg=document.getElementById("message");
+
+  if(!period){
+    msg.textContent="पहले Period नंबर डालें।";
+    return;
+  }
+  if(historyData.some(r=>r.period===period)){
+    msg.textContent="यह Period पहले से दर्ज है।";
+    return;
+  }
+
+  historyData.unshift({
+    period:period,
+    number:number,
+    source:"Manual entry"
+  });
+
+  document.getElementById("period").value="";
+  renderHistory();
+  analyze();
+  msg.textContent="रिजल्ट जोड़ा गया। CSV डाउनलोड करके सुरक्षित रखें।";
+}
+
+function downloadCSV(){
+  const lines=["Period,Number,BigSmall,Source"];
+  historyData.forEach(r=>{
+    lines.push([r.period,r.number,sizeOf(r.number),r.source].join(","));
+  });
+
+  const blob=new Blob(["\uFEFF"+lines.join("\n")],{
+    type:"text/csv;charset=utf-8"
+  });
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a");
+  a.href=url;
+  a.download="MBS_Analytics_history.csv";
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function resetHistory(){
+  historyData=originalHistory.map(x=>({
+    period:x[0],number:x[1],source:"Screenshot"
+  }));
+  renderHistory();
+  analyze();
+  document.getElementById("message").textContent="मूल 12 रिजल्ट वापस आ गए।";
+}
+</script>
+</body>
+</html>
